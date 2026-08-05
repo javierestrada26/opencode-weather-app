@@ -1,9 +1,7 @@
 # Revisión Weather CLI
 
-- **Colores:** no hay ninguno; falta definir cyan (menú), amarillo (temp), verde/rojo (ok/error).
-- **AGENTS.md:** dice que `index.ts` es stub, pero la app ya funciona — hay que actualizarlo.
-- **Ciudades:** geocoding solo trae 1 resultado; nombres ambiguos pueden fallar.
-- **Tests:** no existen; conviene al menos probar storage y las APIs con mocks.
-- **Binario:** compila bien; revisar que `./weather` guarde datos en `~/.config/weather-cli/`.
-- **Escalabilidad:** ¿qué tan fácil será expandir con nuevas funcionalidades?
-- **Carga:** ¿hay estado de carga en las tareas asíncronas?
+- [x] **Colores:** agregados en `src/colors.ts` (cyan menú, amarillo temps, verde/rojo ok/error, dim prompts). Auto-desactivados cuando no hay TTY.
+- [x] **AGENTS.md:** actualizado — geocoding `count=5`, `forecast7` con `daily`, colores ANSI con detección de TTY.
+- [x] **Ciudades:** geocoding ahora trae hasta 5 resultados (`geocodeMany`); el usuario elige de lista numerada cuando hay más de uno ((país/región admin1 para desambiguar).
+- [ ] **Tests:** no existen; conviene al menos probar storage y las APIs con mocks.
+- [x] **Pronóstico:** agregada opción 6 — pronóstico de 7 días con `forecast7` (mín/máx + código WMO traducido en `src/weatherCodes.ts`).

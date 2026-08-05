@@ -1,12 +1,12 @@
-import type { City, ForecastResult, GeocodeResult, Unit } from "./types.ts";
+import type { City, Forecast7Result, ForecastResult, GeocodeResult, Unit } from "./types.ts";
 
 const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 
-function buildGeocodeUrl(name: string): string {
+function buildGeocodeUrl(name: string, count: number): string {
   const params = new URLSearchParams({
     name,
-    count: "1",
+    count: String(count),
     language: "es",
     format: "json",
   });
@@ -23,22 +23,44 @@ function buildForecastUrl(lat: number, lon: number, unit: Unit): string {
   return `${FORECAST_URL}?${params.toString()}`;
 }
 
-export async function geocode(name: string): Promise<City | null> {
+function buildForecast7Url(lat: number, lon: number, unit: Unit): string {
+  const params = new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lon),
+    daily: "temperature_2m_max,temperature_2m_min,weather_code",
+    forecast_days: "7",
+    timezone: "auto",
+    temperature_unit: unit,
+  });
+  return `${FORECAST_URL}?${params.toString()}`;
+}
+
+function toCity(g: GeocodeResult): City {
+  return {
+    name: g.name,
+    lat: g.latitude,
+    lon: g.longitude,
+    country: g.country,
+    admin1: g.admin1,
+  };
+}
+
+export async function geocodeMany(name: string, count = 5): Promise<City[]> {
   try {
-    const res = await fetch(buildGeocodeUrl(name));
-    if (!res.ok) return null;
+    const res = await fetch(buildGeocodeUrl(name, count));
+    if (!res.ok) return [];
     const data = (await res.json()) as { results?: GeocodeResult[] };
-    const first = data.results?.[0];
-    if (!first) return null;
-    return {
-      name: first.name,
-      lat: first.latitude,
-      lon: first.longitude,
-      country: first.country,
-    };
+    const results = data.results;
+    if (!Array.isArray(results)) return [];
+    return results.map(toCity);
   } catch {
-    return null;
+    return [];
   }
+}
+
+export async function geocode(name: string): Promise<City | null> {
+  const arr = await geocodeMany(name, 1);
+  return arr[0] ?? null;
 }
 
 export async function forecast(lat: number, lon: number, unit: Unit): Promise<ForecastResult | null> {
@@ -51,6 +73,40 @@ export async function forecast(lat: number, lon: number, unit: Unit): Promise<Fo
     const temp = data.current?.temperature_2m;
     if (typeof temp !== "number") return null;
     return { temperature: temp, unit };
+  } catch {
+    return null;
+  }
+}
+
+export async function forecast7(lat: number, lon: number, unit: Unit): Promise<Forecast7Result | null> {
+  try {
+    const res = await fetch(buildForecast7Url(lat, lon, unit));
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      daily?: {
+        time?: string[];
+        temperature_2m_max?: number[];
+        temperature_2m_min?: number[];
+        weather_code?: number[];
+      };
+    };
+    const daily = data.daily;
+    if (!daily?.time || !daily.temperature_2m_max || !daily.temperature_2m_min || !daily.weather_code) {
+      return null;
+    }
+    const len = daily.time.length;
+    const out: Forecast7Result["daily"] = [];
+    for (let i = 0; i < len; i++) {
+      const date = daily.time[i];
+      const tMax = daily.temperature_2m_max[i];
+      const tMin = daily.temperature_2m_min[i];
+      const weatherCode = daily.weather_code[i];
+      if (typeof date !== "string" || typeof tMax !== "number" || typeof tMin !== "number" || typeof weatherCode !== "number") {
+        continue;
+      }
+      out.push({ date, tMax, tMin, weatherCode });
+    }
+    return { unit, daily: out };
   } catch {
     return null;
   }

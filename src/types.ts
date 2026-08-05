@@ -5,6 +5,7 @@ export interface City {
   lat: number;
   lon: number;
   country?: string;
+  admin1?: string;
 }
 
 export interface Config {
@@ -18,11 +19,24 @@ export interface GeocodeResult {
   latitude: number;
   longitude: number;
   country?: string;
+  admin1?: string;
 }
 
 export interface ForecastResult {
   temperature: number;
   unit: "celsius" | "fahrenheit";
+}
+
+export interface DailyDay {
+  date: string;
+  tMax: number;
+  tMin: number;
+  weatherCode: number;
+}
+
+export interface Forecast7Result {
+  unit: Unit;
+  daily: DailyDay[];
 }
 
 export const DEFAULT_CONFIG: Config = {
