@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      should_run: ${{ steps.tag.outputs.should_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install
+
+      - run: bun run test
+
+      - run: bun run typecheck
+
+      - id: tag
+        shell: bash
+        run: |
+          VERSION=$(bun -e 'console.log(require("./package.json").version)')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$VERSION" ]; then
+            echo "package.json no tiene campo version"
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q "v$VERSION"; then
+            echo "El tag v$VERSION ya existe, se omite el release"
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.tag.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          gh release create "v${{ steps.tag.outputs.version }}" \
+            --target main \
+            --title "v${{ steps.tag.outputs.version }}" \
+            --generate-notes
+
+  build:
+    needs: create-release
+    if: needs.create-release.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: x64
+            target: bun-linux-x64
+            asset: weather-linux-x64
+          - os: linux
+            arch: arm64
+            target: bun-linux-arm64
+            asset: weather-linux-arm64
+          - os: windows
+            arch: x64
+            target: bun-windows-x64
+            asset: weather-windows-x64.exe
+          - os: darwin
+            arch: x64
+            target: bun-darwin-x64
+            asset: weather-darwin-x64
+          - os: darwin
+            arch: arm64
+            target: bun-darwin-arm64
+            asset: weather-darwin-arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install
+
+      - shell: bash
+        run: bun build --compile --target=${{ matrix.target }} --outfile out/${{ matrix.asset }} src/index.ts
+
+      - shell: bash
+        run: |
+          gh release upload "v${{ needs.create-release.outputs.version }}" \
+            out/${{ matrix.asset }} --clobber
