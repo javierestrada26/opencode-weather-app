@@ -5,7 +5,11 @@
   "private": true,
   "scripts": {
     "start": "bun run src/index.ts",
-    "dev": "bun run src/index.ts --watch"
+    "dev": "bun run src/index.ts --watch",
+    "test": "bun test --isolate",
+    "test:watch": "bun test --watch",
+    "typecheck": "bunx tsc --noEmit",
+    "build": "bun run test && bun build --compile --outfile out/weather src/index.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"

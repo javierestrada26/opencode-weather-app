@@ -13,11 +13,28 @@ Notes for working in this repo. Compact, high-signal only.
 
 ## Commands
 
-- No `package.json` scripts are defined — don't assume `npm run lint`/`test`/`build` exist. Run tools directly:
-  - Typecheck: `bunx tsc --noEmit`
-  - Run dev: `bun run src/index.ts`
-  - Produce executable binary (end goal per README): `bun build --compile --outfile out/weather src/index.ts`
-- No test, lint, or formatter config is present. Do not invent framework-specific steps; ask before adding one.
+- `package.json` now defines scripts:
+  - `bun run dev` — CLI con `--watch`.
+  - `bun run start` — CLI normal.
+  - `bun run test` — `bun test --isolate` (cada archivo en global aislado; **siempre** usar `bun run test`, no `bun test` directo, porque los `mock.module` de un archivo contaminan el módulo cache de otro sin el flag `--isolate`).
+  - `bun run typecheck` — `bunx tsc --noEmit`.
+  - `bun run build` — **`bun run test && bun build --compile --outfile out/weather src/index.ts`**: el binario no se compila si algún test falla.
+- No lint/formatter config is present. Do not invent framework-specific steps; ask before adding one.
+- Tests use `bun:test` (zero extra deps, types via `@types/bun`). Tests live under `test/` mirroring `src/`:
+  ```
+  test/
+  ├── _helpers/mocks.ts    # tipos + factory de estado mutable para input/settingsStorage
+  ├── api/                 # geocoding.test.ts, weather.test.ts (mock globalThis.fetch)
+  ├── actions/             # una por acción + dispatch.test.ts (mock dependencias profundas)
+  ├── presentation/        # output, menu (spyOn console.log), input (integración vía Bun.spawn)
+  ├── storage/             # citiesStorage (puro) + settingsStorage (mock.module("node:os") homedir→tmp)
+  └── utils/               # constants, format, weatherCodes, colors (sin TTY → identidad)
+  ```
+- Patrones de mock que **un agente debe respetar al añadir tests**:
+  - `mock.module(ruta)` debe registrarse **antes** del primer `import` del módulo que lo consume (top-level `await mock.module(...)` seguido de `await import(...)`), y el estado mutable se resetea en `beforeEach` sin re-registrar el mock.
+  - **No mockear módulos fuente de `src/actions/*` en `dispatch.test.ts`** — contamina otros tests que los importan reales. Mockear dependencias profundas (`presentation/input`, `storage/settingsStorage`, `api/*`) y dejar que `dispatch` enrute a las acciones reales (hacen early-return con `cfg` vacío).
+  - `bun test --isolate` es obligatorio; sin él, los mocks de un archivo persisten al siguiente.
+  - `globalThis.fetch = mock(...)` se asigna vía `(globalThis as any).fetch =` para satisfacer `typeof fetch` (que exige `.preconnect`).
 
 ## App intent
 
