@@ -1,6 +1,7 @@
-import { dispatch } from "./src/actions.ts";
-import { loadConfig } from "./src/config.ts";
-import { EOFError, printMenu, promptOption } from "./src/menu.ts";
+import { dispatch } from "./actions/index.ts";
+import { EOFError, promptOption } from "./presentation/input.ts";
+import { printMenu } from "./presentation/menu.ts";
+import { loadConfig } from "./storage/settingsStorage.ts";
 
 const cfg = await loadConfig();
 

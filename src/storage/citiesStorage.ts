@@ -1,4 +1,4 @@
-import type { City, Config, Unit } from "./types.ts";
+import type { City, Config } from "../types/City.ts";
 
 export function findCity(cfg: Config, name: string): City | undefined {
   const lower = name.trim().toLowerCase();
@@ -24,17 +24,4 @@ export function removeCityAt(cfg: Config, index: number): City | null {
 
 export function setDefaultCity(cfg: Config, city: City): void {
   cfg.defaultCity = city;
-}
-
-export function toggleUnit(cfg: Config): Unit {
-  cfg.unit = cfg.unit === "celsius" ? "fahrenheit" : "celsius";
-  return cfg.unit;
-}
-
-export function unitSymbol(unit: Unit): string {
-  return unit === "celsius" ? "°C" : "°F";
-}
-
-export function formatTemp(temp: number, unit: Unit): string {
-  return `${temp.toFixed(1)}${unitSymbol(unit)}`;
 }

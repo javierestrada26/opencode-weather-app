@@ -1,17 +1,6 @@
-import type { City, Forecast7Result, ForecastResult, GeocodeResult, Unit } from "./types.ts";
-
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
-const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-
-function buildGeocodeUrl(name: string, count: number): string {
-  const params = new URLSearchParams({
-    name,
-    count: String(count),
-    language: "es",
-    format: "json",
-  });
-  return `${GEOCODING_URL}?${params.toString()}`;
-}
+import type { City } from "../types/City.ts";
+import type { Forecast7Result, ForecastResult, Unit } from "../types/Weather.ts";
+import { FORECAST_URL } from "../utils/constants.ts";
 
 function buildForecastUrl(lat: number, lon: number, unit: Unit): string {
   const params = new URLSearchParams({
@@ -33,34 +22,6 @@ function buildForecast7Url(lat: number, lon: number, unit: Unit): string {
     temperature_unit: unit,
   });
   return `${FORECAST_URL}?${params.toString()}`;
-}
-
-function toCity(g: GeocodeResult): City {
-  return {
-    name: g.name,
-    lat: g.latitude,
-    lon: g.longitude,
-    country: g.country,
-    admin1: g.admin1,
-  };
-}
-
-export async function geocodeMany(name: string, count = 5): Promise<City[]> {
-  try {
-    const res = await fetch(buildGeocodeUrl(name, count));
-    if (!res.ok) return [];
-    const data = (await res.json()) as { results?: GeocodeResult[] };
-    const results = data.results;
-    if (!Array.isArray(results)) return [];
-    return results.map(toCity);
-  } catch {
-    return [];
-  }
-}
-
-export async function geocode(name: string): Promise<City | null> {
-  const arr = await geocodeMany(name, 1);
-  return arr[0] ?? null;
 }
 
 export async function forecast(lat: number, lon: number, unit: Unit): Promise<ForecastResult | null> {
