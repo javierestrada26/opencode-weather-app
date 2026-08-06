@@ -48,6 +48,8 @@ jobs:
 
       - if: steps.tag.outputs.should_run == 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ steps.tag.outputs.version }}" \
             --target main \
@@ -93,6 +95,8 @@ jobs:
         run: bun build --compile --target=${{ matrix.target }} --outfile out/${{ matrix.asset }} src/index.ts
 
       - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "v${{ needs.create-release.outputs.version }}" \
             out/${{ matrix.asset }} --clobber
